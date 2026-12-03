@@ -16,29 +16,6 @@ import {
 	tokenHover,
 } from "./settings.js";
 
-function addTokenConfigTab(cls) {
-	cls.TABS.sheet.tabs.push({ id: "aboutFace", label: "About Face", icon: "fas fa-caret-down fa-fw" });
-
-	libWrapper.register("about-face", `foundry.applications.sheets.${cls.name}.prototype._onChangeForm`, function (wrapped, formConfig, event) {
-		wrapped(formConfig, event);
-		if (event.target.name === "flags.about-face.flipOrRotate") {
-			const flipOrRotate = this.element.querySelector('[name="flags.about-face.flipOrRotate"]').value;
-			const facingDirection = this.element.querySelector('[name="flags.about-face.facingDirection"]');
-			const option = flipOrRotate === "global" ? game.settings.get(MODULE_ID, "flip-or-rotate") : flipOrRotate;
-			const choices = {
-				global: {},
-				...facingOptions[option]
-			};
-			if (flipOrRotate === "global") {
-				choices.global = `${game.i18n.localize("about-face.options.flip-or-rotate.choices.global")} (${game.i18n.localize(
-					`about-face.options.facing-direction.choices.${game.settings.get(MODULE_ID, "facing-direction")}`
-				)})`;
-			} else delete choices.global;
-			replaceSelectChoices(facingDirection, choices);
-		}
-	});
-}
-
 async function renderTokenConfigHandler(form, data, options, docPath = "document") {
 	if (!options.isFirstRender) return;
 	const flipOrRotateSetting = game.settings.get(MODULE_ID, "flip-or-rotate");
@@ -65,6 +42,21 @@ async function renderTokenConfigHandler(form, data, options, docPath = "document
 	const tab = await foundry.applications.handlebars.renderTemplate("modules/about-face/templates/token-config.html", tabData);
 	const lastTab = [...form.querySelectorAll(".tab")].pop();
 	lastTab.insertAdjacentHTML("afterend", tab);
+	form.querySelector('select[name="flags.about-face.flipOrRotate"]')?.addEventListener("change", (ev) => {
+		const flipOrRotate = form.querySelector('[name="flags.about-face.flipOrRotate"]').value;
+		const facingDirection = form.querySelector('[name="flags.about-face.facingDirection"]');
+		const option = flipOrRotate === "global" ? game.settings.get(MODULE_ID, "flip-or-rotate") : flipOrRotate;
+		const choices = {
+			global: {},
+			...facingOptions[option]
+		};
+		if (flipOrRotate === "global") {
+			choices.global = `${game.i18n.localize("about-face.options.flip-or-rotate.choices.global")} (${game.i18n.localize(
+				`about-face.options.facing-direction.choices.${game.settings.get(MODULE_ID, "facing-direction")}`
+			)})`;
+		} else delete choices.global;
+		replaceSelectChoices(facingDirection, choices);
+	});
 }
 
 function updateCombat(combat, updateData) {
@@ -79,8 +71,11 @@ Hooks.once("init", () => {
 	registerSettings();
 	game.aboutFace = new AboutFace();
 
-	addTokenConfigTab(foundry.applications.sheets.TokenConfig);
-	addTokenConfigTab(foundry.applications.sheets.PrototypeTokenConfig, "actor");
+	const { PrototypeTokenConfig, TokenConfig } = foundry.applications.sheets;
+
+	const TAB = { id: "aboutFace", label: "About Face", icon: "fas fa-caret-down fa-fw" };
+	PrototypeTokenConfig.TABS.sheet.tabs.push(TAB);
+	TokenConfig.TABS.sheet.tabs.push(TAB);
 
 	if (game.settings.get(MODULE_ID, "indicator-state") === 1) {
 		Hooks.on("hoverToken", tokenHover);

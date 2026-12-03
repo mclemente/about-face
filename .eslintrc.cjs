@@ -175,7 +175,6 @@ module.exports = {
 
 	globals: {
 		PIXI: false,
-		libWrapper: false
 	},
 
 	overrides: [
